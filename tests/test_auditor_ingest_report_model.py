@@ -25,6 +25,15 @@ def test_day_first_dates_semicolons_and_odd_column_names(hq):
     assert r.frame.timestamp.min() == hq.timestamp.min() and list(r.names.values()) == ['hq_office']
 
 
+def test_short_and_long_histories_have_expected_seasonal_warning():
+    short, _ = demo.make_building('office', days=45, seed=3)
+    long, _ = demo.make_building('office', days=200, seed=3)
+    short_result = ingest(short.to_csv(index=False).encode(), 'short.csv')
+    long_result = ingest(long.to_csv(index=False).encode(), 'long.csv')
+    assert any('Less than 6 months' in warning for warning in short_result.warnings)
+    assert not any('Less than 6 months' in warning for warning in long_result.warnings)
+
+
 def test_genuinely_ambiguous_dates_resolve_to_day_first():
     idx = pd.date_range('2025-01-01', periods=12 * 24, freq='h')       # 1-12 Jan: every day <= 12
     d = pd.DataFrame({'timestamp': idx.strftime('%d/%m/%Y %H:%M'), 'meter_reading': 100.0 + idx.hour})
@@ -102,8 +111,17 @@ def test_outputs_are_complete_and_machine_readable(portfolio_result, tmp_path):
     assert s['headline']['events'] == res.summary['events'] and s['headline']['buildings'] == 4
     ev = pd.read_csv(tmp_path / 'events.csv')
     assert {'id', 'building', 'start', 'end_exclusive', 'cause', 'excess_kwh', 'what_to_check', 'confidence'} <= set(ev.columns)
+    assert ev['cost_status'].eq('not_calculated_no_tariff').all()
+    assert ev['model_is_demo'].all() and ev['model_notice'].str.contains('DEMO MODEL').all()
+    assert ev['analysis_warnings'].str.contains('DEMO MODEL').all()
     hourly = pd.read_csv(tmp_path / 'hourly.csv.gz')
     assert {'expected_kwh', 'normal_low_kwh', 'normal_high_kwh', 'z', 'flag_model', 'flag_stat'} <= set(hourly.columns)
+    assert hourly['model_is_demo'].all() and hourly['model_notice'].str.contains('DEMO MODEL').all()
+    assert hourly['analysis_warnings'].str.contains('DEMO MODEL').all()
+    normal = pd.read_csv(tmp_path / 'normal_pattern.csv')
+    assert normal['model_is_demo'].all() and normal['model_notice'].str.contains('DEMO MODEL').all()
+    assert normal['analysis_warnings'].str.contains('DEMO MODEL').all()
+    assert {'period_start', 'period_end'} <= set(json.loads((tmp_path / 'summary.json').read_text())['buildings'][0])
 
 
 def test_report_is_self_contained_and_shows_the_three_steps(portfolio_result, tmp_path):
@@ -111,6 +129,7 @@ def test_report_is_self_contained_and_shows_the_three_steps(portfolio_result, tm
     write_outputs(res, tmp_path, 'portfolio.csv')
     html = (tmp_path / 'report.html').read_text(encoding='utf-8')
     assert 'DEMO MODEL' in html                                    # the bundled model is a demo and says so
+    assert 'estimated event value delta' in html
     for needle in ('1 &middot; The normal pattern', '2 &middot; Abnormal periods', '3 &middot; Why: finding by finding', 'What to check'):
         assert needle in html
     assert 'http://' not in html.replace('http://www.w3.org', '') and 'https://' not in html     # no external resources
@@ -152,5 +171,8 @@ def test_model_scores_are_probabilities_and_contributions_have_the_right_shape(m
 
 
 def test_scale_warning_for_data_in_the_wrong_unit(model):
+    warning = model.scale_warning(5.1)
+    assert warning is not None and 'after unit conversion' in warning
+    assert 'smaller meter or sub-meter can be valid' in warning and 'reading type' in warning
     assert model.scale_warning(0.2) is not None and model.scale_warning(2_000_000.0) is not None
     assert model.scale_warning(150.0) is None

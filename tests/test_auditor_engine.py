@@ -7,6 +7,8 @@ from energy_auditor import demo
 from energy_auditor.audit import run_audit
 from energy_auditor.baseline import learn_normal_pattern
 from energy_auditor.config import AuditConfig, ConfigError
+from energy_auditor.explain import assess_alert
+from energy_auditor.report import events_frame
 
 
 def _nrm(df):
@@ -93,6 +95,28 @@ def test_dropout_is_not_counted_as_avoidable_waste(portfolio_result):
     waste_total = sum(e.excess_kwh for e in res.events if e.group == 'waste' and e.excess_kwh > 0 and e.confidence != 'low')
     assert res.summary['avoidable_kwh'] == pytest.approx(waste_total)
     assert any(e.confidence == 'low' and e.group == 'waste' and e.excess_kwh > 0 for e in res.events)
+
+
+def test_tariff_exports_signed_value_delta_for_each_event(model):
+    df, _ = demo.make_building('office', days=120, seed=2, events=[
+        {'kind': 'AFTER_HOURS_LOAD', 'day': 40, 'hour': 19, 'hours': 12},
+        {'kind': 'DROPOUT', 'day': 60, 'hour': 3, 'hours': 3},
+    ])
+    res = run_audit(df.to_csv(index=False).encode(), 'tariff.csv', AuditConfig(tariff_per_kwh=45.0), model)
+    assert res.events
+    assert all(e.cost == pytest.approx(e.excess_kwh * 45.0) for e in res.events)
+    rows = events_frame(res)
+    assert rows['cost'].notna().all()
+    assert set(rows['cost_status']) == {'estimated_value_delta'}
+    assert set(rows['cost_currency']) == {'LKR'}
+
+
+def test_near_normal_model_only_alerts_are_labeled_weak_and_thresholds_configurable():
+    default = AuditConfig()
+    assert assess_alert('low', 'model', 0.7, 1.04, default)[0] == 'weak_non_actionable'
+    assert assess_alert('low', 'model', 0.7, 1.2, default)[0] == 'review_candidate'
+    strict = AuditConfig(weak_alert_max_z=0.5, weak_alert_ratio_tolerance=0.05)
+    assert assess_alert('low', 'model', 0.7, 1.04, strict)[0] == 'review_candidate'
 
 
 def test_evidence_and_checklist_are_attached(portfolio_result):

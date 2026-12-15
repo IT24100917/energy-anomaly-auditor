@@ -77,6 +77,10 @@ class Event:
     recurring: bool = False
     recurrence_note: str = ''
     cost: Optional[float] = None
+    cost_currency: str = ''
+    tariff_per_kwh: Optional[float] = None
+    alert_assessment: str = 'finding'
+    alert_assessment_note: str = ''
     rank: int = 0
     id: str = ''
 
@@ -90,7 +94,11 @@ class Event:
             'direction': self.direction, 'actual_kwh': round(self.actual_kwh, 1), 'expected_kwh': round(self.expected_kwh, 1),
             'excess_kwh': round(self.excess_kwh, 1), 'ratio_vs_normal': round(self.ratio, 2),
             'mean_abs_z': round(self.mean_abs_z, 1), 'model_peak_score': None if self.model_peak is None else round(self.model_peak, 3),
-            'cost': None if self.cost is None else round(self.cost, 0), 'tags': '; '.join(self.tags),
+            'cost': None if self.cost is None else round(self.cost, 2),
+            'cost_status': 'estimated_value_delta' if self.cost is not None else 'not_calculated_no_tariff',
+            'cost_currency': self.cost_currency or None, 'tariff_per_kwh': self.tariff_per_kwh,
+            'alert_assessment': self.alert_assessment, 'alert_assessment_note': self.alert_assessment_note,
+            'tags': '; '.join(self.tags),
             'recurring': self.recurring, 'summary': self.summary,
             'evidence': ' | '.join(self.evidence), 'what_to_check': ' | '.join(self.checks),
             'model_drivers': '; '.join(d['text'] for d in self.drivers),
@@ -288,6 +296,18 @@ MERGEABLE = {'SCHEDULE_SHIFT', 'REDUCED_LOAD', 'AFTER_HOURS_LOAD', 'SUSTAINED_HI
 MERGE_GAP_H = 16          # same-pattern periods closer than this (e.g. consecutive days) are reported as one finding
 
 
+def assess_alert(confidence: str, detected_by: str, mean_abs_z: float, ratio: float, cfg: AuditConfig) -> tuple:
+    if confidence != 'low':
+        return 'finding', ''
+    if detected_by != 'model':
+        return 'review_candidate', 'Low-confidence alert; review the data and context before acting.'
+    if mean_abs_z <= cfg.weak_alert_max_z and abs(ratio - 1.0) <= cfg.weak_alert_ratio_tolerance:
+        return ('weak_non_actionable',
+                f'Model-only alert is near the normal pattern (mean |z| {mean_abs_z:.1f}, ratio {ratio:.2f}x); '
+                'retained for transparency, but not actionable on its own.')
+    return 'review_candidate', 'Low-confidence, model-only alert; the normal-pattern check gives limited support.'
+
+
 def _make_event(ctx: BuildingContext, i0: int, i1: int, mask=None) -> Optional[Event]:
     nrm, cfg = ctx.nrm, ctx.cfg
     avg_day = max(float(nrm.kpis.get('avg_daily_kwh') or 1.0), 1e-6)
@@ -309,6 +329,7 @@ def _make_event(ctx: BuildingContext, i0: int, i1: int, mask=None) -> Optional[E
         conf = 'medium' if s['mean_abs_z'] >= 4.5 else 'low'
     if cause == 'STUCK_READING':               # a long run of identical readings is evidence in itself, whatever the level
         conf = {'strong': 'high', 'moderate': 'medium', 'weak': 'low'}[match]
+    alert_assessment, alert_note = assess_alert(conf, by, s['mean_abs_z'], s['ratio'], cfg)
     start, end = nrm.index[i0], nrm.index[i1]
     tags = []
     if s['holiday_share'] >= 0.5:
@@ -336,8 +357,10 @@ def _make_event(ctx: BuildingContext, i0: int, i1: int, mask=None) -> Optional[E
         actual_kwh=s['A'], expected_kwh=s['E'], excess_kwh=s['excess'], ratio=s['ratio'], direction=s['direction'],
         severity=sev, confidence=conf, cause=cause, cause_label=cat['label'], group=cat['group'], match=match,
         meaning=cat['meaning'], evidence=evidence, likely=list(cat['likely']), checks=list(cat['checks']),
-        tags=tags, drivers=drivers, summary=_summary(cause, s, fmt_when(start, end), fmt_duration(i1 - i0 + 1)))
-    if cfg.tariff_per_kwh is not None and ev.group == 'waste' and ev.excess_kwh > 0:
+        tags=tags, drivers=drivers, summary=_summary(cause, s, fmt_when(start, end), fmt_duration(i1 - i0 + 1)),
+        cost_currency=cfg.currency, tariff_per_kwh=cfg.tariff_per_kwh,
+        alert_assessment=alert_assessment, alert_assessment_note=alert_note)
+    if cfg.tariff_per_kwh is not None:
         ev.cost = ev.excess_kwh * cfg.tariff_per_kwh
     return ev
 

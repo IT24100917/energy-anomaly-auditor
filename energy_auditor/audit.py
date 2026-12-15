@@ -157,7 +157,7 @@ def _analyse_building(name: str, bid: int, index: pd.DatetimeIndex, reading: np.
     if model is not None and np.isfinite(np.nanmedian(reading)):
         w = model.scale_warning(float(np.nanmedian(reading)))
         if w:
-            bw.append(f'{name}: {w}')
+            bw.append(f'{name}: {w} Current input conversion settings: unit={cfg.unit}, reading_type={cfg.reading_type}.')
     if q['coverage_pct'] < 90:
         bw.append(f"{name}: only {q['coverage_pct']:.0f}% of the hours have a reading.")
     hp = pd.DataFrame({'building': name, 'timestamp': index, 'meter_reading': reading,
@@ -185,6 +185,7 @@ def _summarise(buildings: list, events: list, cfg: AuditConfig) -> dict:
             'low_confidence': len(b.events) - len(ev), 'abnormal_hours': int(sum(e.n_abnormal for e in ev)),
             'avoidable_kwh': float(sum(e.excess_kwh for e in ev if e.group == 'waste' and e.excess_kwh > 0)),
             'total_kwh': b.nrm.kpis['total_kwh'], 'coverage_pct': b.quality['coverage_pct'],
+            'period_start': str(b.nrm.kpis['first']), 'period_end': str(b.nrm.kpis['last']),
             'regime_changes': len(b.nrm.level_shifts)})
     return {
         'buildings': len(buildings), 'events': len(main), 'low_confidence_events': len(events) - len(main),

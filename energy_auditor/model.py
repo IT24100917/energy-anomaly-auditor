@@ -101,7 +101,10 @@ class ModelBundle:
             return None
         y = float(np.log1p(median_kwh))
         if y < lo - 0.7 or y > hi + 0.7:
-            return (f'typical hourly reading ({median_kwh:,.1f} kWh) is far outside the range of the buildings the model '
-                    f'was trained on ({np.expm1(lo):,.0f}-{np.expm1(hi):,.0f} kWh per hour). Check the unit '
-                    f'(kWh vs Wh vs kW). The model score is less reliable here; the normal-pattern check is unaffected.')
+            return (f'MODEL SCALE WARNING: the median reading after unit conversion is {median_kwh:,.1f} kWh per hour; '
+                f'the model training reference for a building median is {np.expm1(lo):,.0f}-'
+                f'{np.expm1(hi):,.0f} kWh per hour. This is a comparison with LEAD training buildings, not a '
+                f'required minimum: a smaller meter or sub-meter can be valid. Verify the selected unit, '
+                f'reading type, and whether values are interval energy or a cumulative register. The building-specific '
+                f'statistical check still applies, but model scores are less reliable at this scale.')
         return None

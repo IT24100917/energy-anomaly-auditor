@@ -131,7 +131,7 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:600;color:var(--acc)}
 <header><span class="id">{{ e.id }}</span><span class="chip" style="background:{{ gcol[e.group] }}">{{ e.cause_label }}</span>
 <span class="sev-{{ e.severity }}">{{ e.severity|title }} severity</span><span class="mut small">&middot; {{ e.confidence }} confidence &middot; pattern match: {{ e.match }}</span>{% for t in e.tags %}<span class="tag">{{ t }}</span>{% endfor %}</header>
 <p class="sum">{{ e.summary }}</p>
-<div class="facts"><span>Actual <b>{{ e.actual_kwh|kwh }}</b> kWh</span><span>Expected <b>{{ e.expected_kwh|kwh }}</b> kWh</span><span>Difference <b>{{ e.excess_kwh|signed }}</b> kWh</span><span>Abnormal hours <b>{{ e.n_abnormal }}</b> of {{ e.n_hours }}</span>{% if e.cost is not none %}<span>Cost <b>{{ currency }} {{ e.cost|kwh }}</b></span>{% endif %}</div>
+<div class="facts"><span>Actual <b>{{ e.actual_kwh|kwh }}</b> kWh</span><span>Expected <b>{{ e.expected_kwh|kwh }}</b> kWh</span><span>Difference <b>{{ e.excess_kwh|signed }}</b> kWh</span><span>Abnormal hours <b>{{ e.n_abnormal }}</b> of {{ e.n_hours }}</span>{% if e.cost is not none %}<span>Estimated value delta <b>{{ currency }} {{ '%+.2f'|format(e.cost) }}</b></span>{% endif %}</div>
 <img alt="{{ e.id }} in context" src="data:image/png;base64,{{ e.img }}">
 <div class="cols">
 <div><h5>What the data shows</h5><ul>{% for x in e.evidence %}<li>{{ x }}</li>{% endfor %}</ul></div>
@@ -144,8 +144,8 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:600;color:var(--acc)}
 
 {% if b.alerts %}<details><summary>{{ b.alerts|length }} low-confidence alert{{ '' if b.alerts|length == 1 else 's' }} (model-only, not supported by the normal pattern)</summary>
 <p class="small mut">The trained model scored these hours as unusual, but the hours sit inside this building's normal range, so they are not counted as findings. They can occur, for example, right after a lasting change of level, because the model compares each hour with statistics of the whole record.</p>
-<table><tr><th>#</th><th>Start</th><th class="n">Hours</th><th>Looks like</th><th class="n">kWh diff.</th><th class="n">Model score</th></tr>
-{% for e in b.alerts[:60] %}<tr><td>{{ e.id }}</td><td>{{ e.start|dtm }}</td><td class="n">{{ e.n_hours }}</td><td>{{ e.cause_label }}</td><td class="n">{{ '%+.0f'|format(e.excess_kwh) }}</td><td class="n">{{ '%.2f'|format(e.model_peak) if e.model_peak is not none else '-' }}</td></tr>{% endfor %}</table>
+<table><tr><th>#</th><th>Start</th><th class="n">Hours</th><th>Looks like</th><th>Assessment</th><th class="n">kWh diff.</th><th class="n">Model score</th></tr>
+{% for e in b.alerts[:60] %}<tr><td>{{ e.id }}</td><td>{{ e.start|dtm }}</td><td class="n">{{ e.n_hours }}</td><td>{{ e.cause_label }}</td><td>{{ e.alert_assessment|replace('_', ' ')|title }}{% if e.alert_assessment_note %}<br><span class="small mut">{{ e.alert_assessment_note }}</span>{% endif %}</td><td class="n">{{ '%+.0f'|format(e.excess_kwh) }}</td><td class="n">{{ '%.2f'|format(e.model_peak) if e.model_peak is not none else '-' }}</td></tr>{% endfor %}</table>
 {% if b.alerts|length > 60 %}<p class="small mut">First 60 shown; all are in events.csv.</p>{% endif %}</details>{% endif %}
 
 <details><summary>Data quality for this building</summary><div class="panel small">
@@ -157,12 +157,13 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:600;color:var(--acc)}
 <section id="method"><h2>Method and limits</h2>
 <div class="panel small">
 <p><b>Normal pattern.</b> Typical week (168 hourly values, median of the building's own history) &times; a slowly moving level (28-day rolling median). Holidays count as Sundays when a calendar is set. The normal range is &plusmn;{{ cfg.band_k|round(1) }} robust standard deviations, measured separately for weekdays, Saturdays and Sundays/holidays by hour. Hours already judged abnormal are left out when the pattern is re-learned. Bursts shorter than about two weeks do not move the level; a lasting step does and is reported as a change of level.</p>
-<p><b>Detection ({{ cfg.detector }}).</b> {% if cfg.detector == 'hybrid' %}An hour is flagged if the trained model's score is above its {{ cfg.sensitivity }} threshold, <i>or</i> if it is at least {{ cfg.z_effective|round(1) }} robust standard deviations from normal for {{ cfg.stat_min_run_h }} or more hours in a row (or at least {{ cfg.stat_single_hour_z|round|int }} for a single hour).{% elif cfg.detector == 'model' %}An hour is flagged if the trained model's score is above its {{ cfg.sensitivity }} threshold.{% else %}An hour is flagged if it is at least {{ cfg.z_effective|round(1) }} robust standard deviations from normal for {{ cfg.stat_min_run_h }} or more hours in a row.{% endif %} Flagged hours less than {{ cfg.merge_gap_h }} hours apart become one period; edges are extended while the neighbouring hours are still clearly abnormal. Periods of the same kind on consecutive days are reported as one finding. A model-only flag that the normal pattern does not support is a low-confidence alert, not a finding.</p>
+<p><b>Detection ({{ cfg.detector }}).</b> {% if cfg.detector == 'hybrid' %}An hour is flagged if the trained model's score is above its {{ cfg.sensitivity }} threshold, <i>or</i> if it is at least {{ cfg.z_effective|round(1) }} robust standard deviations from normal for {{ cfg.stat_min_run_h }} or more hours in a row (or at least {{ cfg.stat_single_hour_z|round|int }} for a single hour).{% elif cfg.detector == 'model' %}An hour is flagged if the trained model's score is above its {{ cfg.sensitivity }} threshold.{% else %}An hour is flagged if it is at least {{ cfg.z_effective|round(1) }} robust standard deviations from normal for {{ cfg.stat_min_run_h }} or more hours in a row.{% endif %} Flagged hours separated by up to {{ cfg.merge_gap_h }} unflagged hours are grouped. Edges can extend by up to six hours while still at least half the threshold from normal. Similar findings within 16 hours can be consolidated. Thus the reported duration can exceed the number of abnormal hours; the event table shows both. A model-only flag that the normal pattern does not support is a low-confidence alert, not a finding.</p>
 <p><b>Explanation.</b> Rule-based: each period is measured (distance from normal, share of zero or repeated readings, share in low-load hours, weekday/holiday, whether shifting the normal daily curve by a few hours explains it) and matched to the first fitting pattern. The numbers used are shown as evidence. "Why the model flagged it" lists the largest SHAP contributions of the trained model.</p>
 <p><b>What this cannot do.</b></p>
 <ul>
 <li>It cannot prove a cause. A single meter shows <i>what</i> and <i>when</i>; the causes listed are the usual ones for that pattern.</li>
 <li>Weather and occupancy are not used. A hot spell can look like after-hours load or a sustained rise.</li>
+<li>With a tariff, estimated event value delta is the signed kWh difference multiplied by that tariff. A negative value is not proof of savings; it may reflect reduced use or under-recorded consumption. This is not a bill calculation.</li>
 <li>Less than about six months of data cannot show the seasonal cycle. Changes lasting more than about two weeks are absorbed into the normal level and reported as a change of level.</li>
 <li>The detection model was trained on the public LEAD buildings. Its accuracy on other building types, such as telecom exchanges, has to be measured in a pilot with labelled periods before the model's score is relied on; the normal-pattern evidence does not depend on it.</li>
 <li>Times are the hour of the reading; a period runs from the start of its first hour to the end of its last.</li></ul></div>
@@ -258,9 +259,25 @@ def _jsonable(o):
     return o
 
 
+def _model_notice(res) -> str:
+    if res.model_info and res.model_info.get('is_demo'):
+        return 'DEMO MODEL: trained on synthetic data; not validated for real decisions.'
+    if not res.model_info:
+        return 'No trained model was used; statistical detection only.'
+    return f"Model trained on {res.model_info.get('trained_on') or 'an unspecified dataset'}; site suitability is not established by this report."
+
+
+def _analysis_warnings(res) -> str:
+    return ' | '.join(dict.fromkeys(res.warnings))
+
+
 def events_frame(res) -> pd.DataFrame:
     rows = [e.to_row() for e in res.events]
-    return pd.DataFrame(rows) if rows else pd.DataFrame(columns=['id', 'building', 'start', 'cause'])
+    frame = pd.DataFrame(rows) if rows else pd.DataFrame(columns=['id', 'building', 'start', 'cause'])
+    frame['model_is_demo'] = bool(res.model_info and res.model_info.get('is_demo'))
+    frame['model_notice'] = _model_notice(res)
+    frame['analysis_warnings'] = _analysis_warnings(res)
+    return frame
 
 
 def write_outputs(res, out_dir, source: str = '') -> dict:
@@ -276,7 +293,9 @@ def write_outputs(res, out_dir, source: str = '') -> dict:
     for b in res.buildings:
         n = b.nrm
         prof.append(pd.DataFrame({'building': b.name, 'day': np.repeat(DAY_NAMES, 24), 'hour': np.tile(np.arange(24), 7),
-                                  'expected_kwh': n.week_profile, 'normal_low_kwh': n.week_lower, 'normal_high_kwh': n.week_upper}))
+                      'expected_kwh': n.week_profile, 'normal_low_kwh': n.week_lower, 'normal_high_kwh': n.week_upper,
+                      'model_is_demo': bool(res.model_info and res.model_info.get('is_demo')),
+                                  'model_notice': _model_notice(res), 'analysis_warnings': _analysis_warnings(res)}))
     pd.concat(prof).round(2).to_csv(out / 'normal_pattern.csv', index=False)
     files['normal_pattern'] = 'normal_pattern.csv'
 
@@ -296,6 +315,9 @@ def write_outputs(res, out_dir, source: str = '') -> dict:
         hour = pd.concat(parts, ignore_index=True)
         for c in ('meter_reading', 'expected_kwh', 'normal_low_kwh', 'normal_high_kwh', 'z', 'model_score'):
             hour[c] = hour[c].round(3)
+        hour['model_is_demo'] = bool(res.model_info and res.model_info.get('is_demo'))
+        hour['model_notice'] = _model_notice(res)
+        hour['analysis_warnings'] = _analysis_warnings(res)
         hour.to_csv(out / 'hourly.csv.gz', index=False, compression='gzip')
         files['hourly'] = 'hourly.csv.gz'
     for b in res.buildings:
@@ -310,6 +332,7 @@ def write_outputs(res, out_dir, source: str = '') -> dict:
         'warnings': list(dict.fromkeys(res.warnings)), 'notes': res.notes, 'skipped': res.skipped, 'mapping': res.mapping,
         'config': res.cfg.to_dict(), 'model': res.model_info,
         'buildings': [{'name': b.name, 'kpis': b.nrm.kpis,
+                       'period_start': str(b.nrm.kpis['first']), 'period_end': str(b.nrm.kpis['last']),
                        'regime_changes': [{'date': x['date'], 'pct': x['pct'], 'before_kwh': x['before_kwh'], 'after_kwh': x['after_kwh']} for x in b.nrm.level_shifts],
                        'data_quality': b.quality, 'findings': sum(e.confidence != 'low' for e in b.events),
                        'low_confidence_alerts': sum(e.confidence == 'low' for e in b.events)} for b in res.buildings],

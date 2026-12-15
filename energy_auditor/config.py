@@ -48,6 +48,8 @@ class AuditConfig:
     # --- reporting
     tariff_per_kwh: Optional[float] = None
     currency: str = 'LKR'
+    weak_alert_max_z: float = 2.0
+    weak_alert_ratio_tolerance: float = 0.10
     max_events_detail: int = 10        # detailed cards per building
     max_event_figures: int = 30        # detailed charts in the whole report
     max_buildings_detail: int = 12
@@ -80,6 +82,10 @@ class AuditConfig:
                 raise ConfigError(f"'{n}' must be between {lo} and {hi} (got {v}).")
         if not 1.0 <= self.band_k <= 6.0:
             raise ConfigError("'band_k' must be between 1 and 6.")
+        if not 0.0 <= self.weak_alert_max_z <= 20.0:
+            raise ConfigError("'weak_alert_max_z' must be between 0 and 20.")
+        if not 0.0 <= self.weak_alert_ratio_tolerance <= 1.0:
+            raise ConfigError("'weak_alert_ratio_tolerance' must be between 0 and 1.")
         if self.tariff_per_kwh is not None and self.tariff_per_kwh < 0:
             raise ConfigError("'tariff_per_kwh' cannot be negative.")
         self.holiday_country = (self.holiday_country or '').strip().upper()
