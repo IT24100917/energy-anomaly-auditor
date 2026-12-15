@@ -1,0 +1,11 @@
+# Runtime dependencies of the Lambda container image. Pinned to the versions the test-suite was run with.
+# (No scikit-learn, no pyarrow, no shap: the model is a plain LightGBM text file and the report is HTML + matplotlib.)
+numpy==2.5.4
+pandas==3.0.6
+scipy==1.18.1
+lightgbm==4.7.0
+matplotlib==3.11.2
+jinja2==3.1.6
+openpyxl==3.1.5
+holidays==0.109
+boto3==1.44.23          # the Lambda base image ships boto3 too; pinning it makes the image independent of that

@@ -1,0 +1,15 @@
+.git
+.venv
+venv
+**/__pycache__
+.pytest_cache
+cdk.out
+infra
+tests
+docs
+notebooks
+reports
+data
+*.zip
+*.docx
+reports_*

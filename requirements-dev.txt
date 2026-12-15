@@ -1,0 +1,8 @@
+# For running the tests, the training script and the deployment from your own machine.
+-r requirements.txt
+-r requirements-lambda.txt
+boto3
+moto[s3,sns,sqs]>=5
+pytest
+aws-cdk-lib>=2.200
+constructs>=10

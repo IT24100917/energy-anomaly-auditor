@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+data/raw/*
+data/processed*/*
+data/raw*/
+reports_*/
+models/*
+!**/.gitkeep
+# keep results you want to hand over; ignore bulky intermediates
+reports/figures/*.png
+!reports/figures/.gitkeep

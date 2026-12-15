@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "created": "2026-12-12T05:56:31+00:00",
+  "is_demo": true,
+  "trained_on": "SYNTHETIC DEMO DATA - not for real decisions",
+  "window": "centered",
+  "features": [
+    "y",
+    "hour",
+    "dow",
+    "month",
+    "weekend",
+    "lag_1",
+    "lag_2",
+    "lag_24",
+    "lag_168",
+    "roll24_mean",
+    "roll24_std",
+    "roll168_mean",
+    "diff_1",
+    "diff_2",
+    "diff_24",
+    "diff_week",
+    "dev_roll24",
+    "bld_z",
+    "bld_ratio_median",
+    "dev_hour_of_week",
+    "zero_flag",
+    "flat_run",
+    "lead_diff_1",
+    "lead_diff_2",
+    "lead_diff_24",
+    "lead_diff_168",
+    "fut_roll24_mean",
+    "fut_dev24",
+    "ctx_dev24"
+  ],
+  "categorical_features": [],
+  "thresholds": {
+    "sensitive": 0.860901871542611,
+    "balanced": 0.860901871542611,
+    "strict": 0.860901871542611
+  },
+  "threshold_stats": {
+    "sensitive": {
+      "precision": 0.9984637050313661,
+      "recall": 0.9964226395809378,
+      "flagged_share": 0.03264226402163057
+    },
+    "balanced": {
+      "precision": 0.9984637050313661,
+      "recall": 0.9964226395809378,
+      "flagged_share": 0.03264226402163057
+    },
+    "strict": {
+      "precision": 0.9984637050313661,
+      "recall": 0.9964226395809378,
+      "flagged_share": 0.03264226402163057
+    }
+  },
+  "cv_pr_auc": 0.9998,
+  "params": {
+    "n_estimators": 100,
+    "learning_rate": 0.1,
+    "num_leaves": 15,
+    "min_child_samples": 20
+  },
+  "n_train_buildings": 60,
+  "n_train_rows": 299107,
+  "train_anomaly_rate": 0.0334,
+  "reference": {
+    "y_median_p01": 3.602048397064209,
+    "y_median_p05": 3.871286392211914,
+    "y_median_p50": 5.243006229400635,
+    "y_median_p95": 6.789383888244629,
+    "y_median_p99": 7.060383319854736,
+    "flat_share_p50": 0.010335663966088794,
+    "flat_share_p95": 0.027006650288556942
+  },
+  "top_features_by_gain": {
+    "dev_hour_of_week": 3670225.8,
+    "flat_run": 1161995.7,
+    "diff_week": 134353.5,
+    "diff_1": 33815.2,
+    "lead_diff_168": 24392.0,
+    "lead_diff_1": 7851.2,
+    "lead_diff_2": 2453.9,
+    "lag_168": 2442.6,
+    "dev_roll24": 2056.6,
+    "diff_2": 1325.9,
+    "diff_24": 916.8,
+    "bld_z": 863.7,
+    "bld_ratio_median": 743.3,
+    "month": 610.4,
+    "roll24_std": 607.7
+  },
+  "lightgbm_version": "4.7.0",
+  "model_sha256": "90c4b331c4a66619ea4f8a37f018fb17d30120c6a441a98089ddcca219644ee6",
+  "note": ""
+}
