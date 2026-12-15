@@ -163,6 +163,7 @@ if audit:
     coverage = [row['coverage_pct'] for row in summary['per_building']]
     if starts and ends:
         st.caption(f"Data window: {min(starts)} to {max(ends)} · coverage {min(coverage):.1f}%–{max(coverage):.1f}% across buildings")
+        st.caption('Coverage = valid numeric hourly readings / hourly slots from each meter’s first through last timestamp. Blank, nonnumeric, and missing hours inside that span count as missing; leading/trailing unreported time is not inferred.')
     run_config = AuditConfig.from_mapping(audit['config'])
     st.caption(
         f"Short-reduction rule for this run: statistical alerts need {run_config.stat_min_run_h} consecutive hours "

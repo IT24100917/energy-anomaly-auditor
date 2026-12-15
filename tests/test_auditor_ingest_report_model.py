@@ -123,8 +123,12 @@ def test_outputs_are_complete_and_machine_readable(portfolio_result, tmp_path):
     assert normal['model_is_demo'].all() and normal['model_notice'].str.contains('DEMO MODEL').all()
     assert normal['analysis_warnings'].str.contains('DEMO MODEL').all()
     assert normal['source_revision'].eq(source_revision()).all()
-    assert {'period_start', 'period_end'} <= set(json.loads((tmp_path / 'summary.json').read_text())['buildings'][0])
-    assert json.loads((tmp_path / 'summary.json').read_text())['source_revision'] == source_revision()
+    summary = json.loads((tmp_path / 'summary.json').read_text())
+    assert {'period_start', 'period_end'} <= set(summary['buildings'][0])
+    assert summary['source_revision'] == source_revision()
+    quality = summary['buildings'][0]['data_quality']
+    assert quality['valid_hours'] + quality['missing_hours'] == quality['expected_hours']
+    assert quality['coverage_pct'] == pytest.approx(100 * quality['valid_hours'] / quality['expected_hours'])
 
 
 def test_report_is_self_contained_and_shows_the_three_steps(portfolio_result, tmp_path):
@@ -134,6 +138,7 @@ def test_report_is_self_contained_and_shows_the_three_steps(portfolio_result, tm
     assert 'DEMO MODEL' in html                                    # the bundled model is a demo and says so
     assert 'estimated event value delta' in html
     assert f'source commit {source_revision()}' in html
+    assert 'first through last timestamp' in html and 'nonnumeric and absent readings' in html
     for needle in ('1 &middot; The normal pattern', '2 &middot; Abnormal periods', '3 &middot; Why: finding by finding', 'What to check'):
         assert needle in html
     assert 'http://' not in html.replace('http://www.w3.org', '') and 'https://' not in html     # no external resources

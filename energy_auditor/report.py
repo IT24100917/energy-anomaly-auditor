@@ -167,7 +167,7 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:600;color:var(--acc)}
 {% if b.alerts|length > 60 %}<p class="small mut">First 60 shown; all are in events.csv.</p>{% endif %}</details>{% endif %}
 
 <details><summary>Data quality for this building</summary><div class="panel small">
-<p>Coverage <b>{{ '%.1f'|format(b.q.coverage_pct) }}%</b> ({{ b.q.missing_hours }} hours missing) &middot; zero readings: <b>{{ b.q.zero_hours }}</b> &middot; negative readings: <b>{{ b.q.negative_hours }}</b> &middot; hours repeating the previous reading exactly: <b>{{ '%.1f'|format(b.q.repeat_share_pct) }}%</b></p>
+<p>Coverage <b>{{ '%.1f'|format(b.q.coverage_pct) }}%</b> ({{ b.q.valid_hours }} valid of {{ b.q.expected_hours }} hourly slots; {{ b.q.missing_hours }} missing). The denominator spans the first through last timestamp; unreported leading or trailing periods are not inferred. Blank, nonnumeric and absent readings inside that span count as missing. Zero readings: <b>{{ b.q.zero_hours }}</b> &middot; negative readings: <b>{{ b.q.negative_hours }}</b> &middot; hours repeating the previous reading exactly: <b>{{ '%.1f'|format(b.q.repeat_share_pct) }}%</b></p>
 {% if b.q.gaps_ge_6h %}<p>Longest gaps in the data (missing hours are never scored):</p><ul>{% for g in b.q.gaps_ge_6h[:6] %}<li>{{ g.start }} &mdash; {{ g.hours }} h</li>{% endfor %}</ul>{% endif %}</div></details>
 </section>
 {% endfor %}

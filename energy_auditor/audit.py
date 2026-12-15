@@ -97,10 +97,13 @@ def holiday_effect(index: pd.DatetimeIndex, reading: np.ndarray, cal: np.ndarray
 def _data_quality(name: str, nrm: NormalPattern, flat_prev: float, n_neg: int) -> dict:
     valid = np.isfinite(nrm.reading)
     miss = ~valid
+    valid_hours = int(valid.sum())
+    expected_hours = int(len(valid))
     gaps = [(nrm.index[s], e - s + 1) for s, e in runs(miss) if e - s + 1 >= 6]
     gaps.sort(key=lambda g: -g[1])
     zeros = int(np.sum(nrm.reading[valid] <= 0))
-    return {'coverage_pct': float(100 * valid.mean()), 'missing_hours': int(miss.sum()),
+    return {'coverage_pct': float(100 * valid_hours / expected_hours) if expected_hours else 0.0,
+            'valid_hours': valid_hours, 'expected_hours': expected_hours, 'missing_hours': int(miss.sum()),
             'gaps_ge_6h': [{'start': str(t), 'hours': int(h)} for t, h in gaps[:8]], 'n_gaps_ge_6h': len(gaps),
             'zero_hours': zeros, 'negative_hours': n_neg, 'repeat_share_pct': float(100 * flat_prev)}
 
@@ -185,6 +188,8 @@ def _summarise(buildings: list, events: list, cfg: AuditConfig) -> dict:
             'low_confidence': len(b.events) - len(ev), 'abnormal_hours': int(sum(e.n_abnormal for e in ev)),
             'avoidable_kwh': float(sum(e.excess_kwh for e in ev if e.group == 'waste' and e.excess_kwh > 0)),
             'total_kwh': b.nrm.kpis['total_kwh'], 'coverage_pct': b.quality['coverage_pct'],
+            'valid_hours': b.quality['valid_hours'], 'expected_hours': b.quality['expected_hours'],
+            'missing_hours': b.quality['missing_hours'],
             'period_start': str(b.nrm.kpis['first']), 'period_end': str(b.nrm.kpis['last']),
             'regime_changes': len(b.nrm.level_shifts)})
     return {
