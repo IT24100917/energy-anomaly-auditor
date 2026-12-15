@@ -119,6 +119,25 @@ def test_near_normal_model_only_alerts_are_labeled_weak_and_thresholds_configura
     assert assess_alert('low', 'model', 0.7, 1.04, strict)[0] == 'review_candidate'
 
 
+@pytest.mark.parametrize(('hours', 'factor', 'detected'), [(1, 0.85, False), (1, 0.60, True), (8, 0.70, True)])
+def test_short_reduction_policy_varies_by_magnitude_and_duration(hours, factor, detected):
+    frame, _ = demo.make_building('office', days=120, seed=19, start='2025-01-06')
+    start = pd.Timestamp('2025-02-07 03:00')
+    mask = frame['timestamp'].between(start, start + pd.Timedelta(hours=hours - 1))
+    frame.loc[mask, 'meter_reading'] *= factor
+    result = run_audit(frame.to_csv(index=False).encode(), 'reduction.csv',
+                       AuditConfig(detector='statistical'), None)
+    overlapping = [e for e in result.events if e.start <= start + pd.Timedelta(hours=hours - 1) and e.end >= start]
+    assert bool(overlapping) is detected
+    if overlapping:
+        assert all(e.confidence != 'low' for e in overlapping)
+
+
+def test_single_hour_threshold_is_validated():
+    with pytest.raises(ConfigError, match='stat_single_hour_z'):
+        AuditConfig(stat_single_hour_z=1.0).validate()
+
+
 def test_evidence_and_checklist_are_attached(portfolio_result):
     res, _ = portfolio_result
     for e in res.events:

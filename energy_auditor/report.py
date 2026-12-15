@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import json
+import os
+import re
+import subprocess
 from datetime import datetime
 from pathlib import Path
 
@@ -15,6 +18,21 @@ from .baseline import DAY_NAMES
 from .causes import GROUPS
 
 MAX_HOURLY_ROWS = 1_500_000
+
+
+def source_revision() -> str:
+    for key in ('SOURCE_COMMIT', 'COMMIT_SHA', 'GITHUB_SHA', 'STREAMLIT_GIT_SHA'):
+        value = os.environ.get(key, '').strip().lower()
+        if re.fullmatch(r'[0-9a-f]{7,40}', value):
+            return value[:12]
+    try:
+        result = subprocess.run(['git', 'rev-parse', '--short=12', 'HEAD'], cwd=Path(__file__).resolve().parents[1],
+                                check=True, capture_output=True, text=True, timeout=2)
+    except (OSError, subprocess.SubprocessError):
+        return 'unavailable'
+    revision = result.stdout.strip().lower()
+    return revision if re.fullmatch(r'[0-9a-f]{7,12}', revision) else 'unavailable'
+
 
 TEMPLATE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -58,7 +76,7 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:600;color:var(--acc)}
 <main>
 <header>
 <h1>Energy audit report</h1>
-<div class="meta">File: <b>{{ source or '-' }}</b> &middot; generated {{ generated }} &middot; Energy Auditor {{ version }}{% if model %} &middot; model: {{ model.trained_on }}{% endif %}</div>
+<div class="meta">File: <b>{{ source or '-' }}</b> &middot; generated {{ generated }} &middot; Energy Auditor {{ version }} &middot; source commit {{ revision }}{% if model %} &middot; model: {{ model.trained_on }}{% endif %}</div>
 </header>
 
 {% if warnings %}<aside class="warn"><b>Read first</b><ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul></aside>{% endif %}
@@ -235,6 +253,7 @@ def build_html(res, source: str = '') -> str:
         warnings.append('Skipped: ' + '; '.join(f'{k} ({v})' for k, v in list(res.skipped.items())[:6]))
     html = _env().from_string(TEMPLATE).render(
         title=source or 'report', source=source, generated=datetime.now().strftime('%d %b %Y %H:%M'), version=__version__,
+        revision=source_revision(),
         model=res.model_info, demo=bool(res.model_info and res.model_info.get('is_demo')), warnings=warnings, s=s,
         period=f'{firsts:%d %b %Y} - {lasts:%d %b %Y}', lead=_lead(res, s), top=top, gcol=gcol, multi=len(res.buildings) > 1,
         portfolio_img=plots.portfolio(s['per_building']) if len(res.buildings) > 1 else '', buildings=bl,
@@ -277,6 +296,7 @@ def events_frame(res) -> pd.DataFrame:
     frame['model_is_demo'] = bool(res.model_info and res.model_info.get('is_demo'))
     frame['model_notice'] = _model_notice(res)
     frame['analysis_warnings'] = _analysis_warnings(res)
+    frame['source_revision'] = source_revision()
     return frame
 
 
@@ -295,7 +315,8 @@ def write_outputs(res, out_dir, source: str = '') -> dict:
         prof.append(pd.DataFrame({'building': b.name, 'day': np.repeat(DAY_NAMES, 24), 'hour': np.tile(np.arange(24), 7),
                       'expected_kwh': n.week_profile, 'normal_low_kwh': n.week_lower, 'normal_high_kwh': n.week_upper,
                       'model_is_demo': bool(res.model_info and res.model_info.get('is_demo')),
-                                  'model_notice': _model_notice(res), 'analysis_warnings': _analysis_warnings(res)}))
+                                  'model_notice': _model_notice(res), 'analysis_warnings': _analysis_warnings(res),
+                                  'source_revision': source_revision()}))
     pd.concat(prof).round(2).to_csv(out / 'normal_pattern.csv', index=False)
     files['normal_pattern'] = 'normal_pattern.csv'
 
@@ -318,6 +339,7 @@ def write_outputs(res, out_dir, source: str = '') -> dict:
         hour['model_is_demo'] = bool(res.model_info and res.model_info.get('is_demo'))
         hour['model_notice'] = _model_notice(res)
         hour['analysis_warnings'] = _analysis_warnings(res)
+        hour['source_revision'] = source_revision()
         hour.to_csv(out / 'hourly.csv.gz', index=False, compression='gzip')
         files['hourly'] = 'hourly.csv.gz'
     for b in res.buildings:
@@ -326,6 +348,7 @@ def write_outputs(res, out_dir, source: str = '') -> dict:
     s = res.summary
     summary = {
         'tool_version': __version__, 'generated': datetime.now().isoformat(timespec='seconds'), 'source_file': source,
+        'source_revision': source_revision(),
         'seconds': round(res.seconds, 1),
         'headline': {k: s[k] for k in ('buildings', 'events', 'low_confidence_events', 'total_kwh', 'avoidable_kwh',
                                        'avoidable_pct', 'avoidable_cost', 'regime_changes', 'by_severity', 'by_group', 'by_cause')},

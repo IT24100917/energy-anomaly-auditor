@@ -10,7 +10,7 @@ from energy_auditor.audit import run_audit
 from energy_auditor.config import AuditConfig
 from energy_auditor.ingest import IngestError, ingest
 from energy_auditor.model import ModelBundle, ModelError
-from energy_auditor.report import write_outputs
+from energy_auditor.report import source_revision, write_outputs
 
 
 @pytest.fixture(scope='module')
@@ -114,6 +114,7 @@ def test_outputs_are_complete_and_machine_readable(portfolio_result, tmp_path):
     assert ev['cost_status'].eq('not_calculated_no_tariff').all()
     assert ev['model_is_demo'].all() and ev['model_notice'].str.contains('DEMO MODEL').all()
     assert ev['analysis_warnings'].str.contains('DEMO MODEL').all()
+    assert ev['source_revision'].eq(source_revision()).all()
     hourly = pd.read_csv(tmp_path / 'hourly.csv.gz')
     assert {'expected_kwh', 'normal_low_kwh', 'normal_high_kwh', 'z', 'flag_model', 'flag_stat'} <= set(hourly.columns)
     assert hourly['model_is_demo'].all() and hourly['model_notice'].str.contains('DEMO MODEL').all()
@@ -121,7 +122,9 @@ def test_outputs_are_complete_and_machine_readable(portfolio_result, tmp_path):
     normal = pd.read_csv(tmp_path / 'normal_pattern.csv')
     assert normal['model_is_demo'].all() and normal['model_notice'].str.contains('DEMO MODEL').all()
     assert normal['analysis_warnings'].str.contains('DEMO MODEL').all()
+    assert normal['source_revision'].eq(source_revision()).all()
     assert {'period_start', 'period_end'} <= set(json.loads((tmp_path / 'summary.json').read_text())['buildings'][0])
+    assert json.loads((tmp_path / 'summary.json').read_text())['source_revision'] == source_revision()
 
 
 def test_report_is_self_contained_and_shows_the_three_steps(portfolio_result, tmp_path):
@@ -130,6 +133,7 @@ def test_report_is_self_contained_and_shows_the_three_steps(portfolio_result, tm
     html = (tmp_path / 'report.html').read_text(encoding='utf-8')
     assert 'DEMO MODEL' in html                                    # the bundled model is a demo and says so
     assert 'estimated event value delta' in html
+    assert f'source commit {source_revision()}' in html
     for needle in ('1 &middot; The normal pattern', '2 &middot; Abnormal periods', '3 &middot; Why: finding by finding', 'What to check'):
         assert needle in html
     assert 'http://' not in html.replace('http://www.w3.org', '') and 'https://' not in html     # no external resources

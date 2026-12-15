@@ -13,7 +13,7 @@ from energy_auditor.cli import load_model
 from energy_auditor.config import AuditConfig, ConfigError
 from energy_auditor.ingest import IngestError
 from energy_auditor.model import ModelError
-from energy_auditor.report import events_frame, write_outputs
+from energy_auditor.report import events_frame, source_revision, write_outputs
 
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
@@ -21,6 +21,7 @@ MAX_ROWS = 500_000
 
 
 st.set_page_config(page_title='Energy Auditor', page_icon='⚡', layout='wide')
+BUILD_REVISION = source_revision()
 
 
 @st.cache_resource
@@ -62,6 +63,10 @@ def run_and_store(source: bytes, filename: str, cfg: AuditConfig) -> None:
 
 st.title('Energy Auditor')
 st.caption('A building-specific normal pattern, abnormal periods, and practical inspection leads.')
+if BUILD_REVISION == 'unavailable':
+    st.caption('Build commit: unavailable in this runtime')
+else:
+    st.caption(f'[Build commit {BUILD_REVISION}](https://github.com/IT24100917/energy-anomaly-auditor/commit/{BUILD_REVISION})')
 st.warning(
     'The bundled detection model is trained on synthetic data. This is a demonstration, not a basis for real decisions. '
     'Do not upload confidential meter data unless your organization has approved processing it on Streamlit Community Cloud.'
@@ -77,6 +82,13 @@ with st.sidebar:
                                                value=2.0, step=0.5)
             weak_alert_ratio_tolerance = st.number_input('Maximum ratio difference from 1.0', min_value=0.0, max_value=1.0,
                                                          value=0.10, step=0.05, format='%.2f')
+        with st.expander('Short reduction detection policy'):
+            stat_min_run_h = st.number_input('Minimum consecutive statistical-alert hours', min_value=1, max_value=48,
+                                             value=2, step=1,
+                                             help='Default: at least two consecutive hours must exceed the selected sensitivity threshold.')
+            stat_single_hour_z = st.number_input('Single-hour extreme threshold (|z|)', min_value=1.5, max_value=20.0,
+                                                 value=8.0, step=0.5,
+                                                 help='Default: a single hour is flagged statistically only at this extreme deviation or above.')
         unit = st.selectbox('Reading unit', ['kwh', 'wh', 'mwh', 'kw', 'w', 'mw'])
         reading_type = st.selectbox('Reading type', ['auto', 'interval', 'cumulative'])
         date_order = st.selectbox('Ambiguous date order', ['auto', 'dmy', 'mdy'])
@@ -111,6 +123,8 @@ settings = {
     'currency': currency,
     'weak_alert_max_z': weak_alert_max_z,
     'weak_alert_ratio_tolerance': weak_alert_ratio_tolerance,
+    'stat_min_run_h': stat_min_run_h,
+    'stat_single_hour_z': stat_single_hour_z,
 }
 
 try:
@@ -149,6 +163,12 @@ if audit:
     coverage = [row['coverage_pct'] for row in summary['per_building']]
     if starts and ends:
         st.caption(f"Data window: {min(starts)} to {max(ends)} · coverage {min(coverage):.1f}%–{max(coverage):.1f}% across buildings")
+    run_config = AuditConfig.from_mapping(audit['config'])
+    st.caption(
+        f"Short-reduction rule for this run: statistical alerts need {run_config.stat_min_run_h} consecutive hours "
+        f"at |z| ≥ {run_config.z_effective:g}, or one hour at |z| ≥ {run_config.stat_single_hour_z:g}. "
+        "So moderate single-hour dips may be omitted; a severe isolated dip can still qualify."
+    )
 
     st.subheader('Audit summary')
     metrics = st.columns(5 if audit['config']['tariff_per_kwh'] is not None else 4)
@@ -208,3 +228,4 @@ if audit:
         )
 
 st.caption('At least 28 days are required; 6–12 months gives a more reliable normal pattern. Results are hypotheses from meter data, not proof of cause.')
+st.caption('Short dips: statistical alerts need the configured consecutive-hour minimum, except a single reading that exceeds the extreme |z| threshold. Model-only suggestions remain low-confidence.')

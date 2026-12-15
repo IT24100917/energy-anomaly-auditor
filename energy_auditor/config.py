@@ -74,6 +74,8 @@ class AuditConfig:
             one_of(n, allowed)
         if self.z_threshold is not None and not 1.5 <= self.z_threshold <= 20:
             raise ConfigError("'z_threshold' must be between 1.5 and 20.")
+        if not 1.5 <= self.stat_single_hour_z <= 20:
+            raise ConfigError("'stat_single_hour_z' must be between 1.5 and 20.")
         for n, lo, hi in (('stat_min_run_h', 1, 48), ('merge_gap_h', 0, 48), ('min_event_h', 1, 48),
                           ('level_window_days', 7, 120), ('min_days', 7, 365), ('max_events_detail', 1, 100),
                           ('max_event_figures', 0, 200), ('max_buildings_detail', 1, 200)):
