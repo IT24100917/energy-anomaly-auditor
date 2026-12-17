@@ -2,8 +2,18 @@
 maxUploadSize = 25
 
 [theme]
-primaryColor = "#137C74"
-backgroundColor = "#F5F7F6"
-secondaryBackgroundColor = "#E9EFED"
-textColor = "#172A2A"
+primaryColor = "#0F766E"
+backgroundColor = "#F6F8FA"
+secondaryBackgroundColor = "#EEF2F5"
+textColor = "#0F172A"
 font = "sans serif"
+baseRadius = "medium"
+buttonRadius = "medium"
+borderColor = "#E2E8F0"
+dataframeBorderColor = "#E2E8F0"
+dataframeHeaderBackgroundColor = "#F1F5F9"
+dataframeHeaderTextColor = "#334155"
+showWidgetBorder = true
+showSidebarBorder = true
+linkColor = "#0F766E"
+linkUnderline = false

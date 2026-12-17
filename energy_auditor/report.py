@@ -38,45 +38,67 @@ TEMPLATE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Energy audit - {{ title }}</title>
 <style>
-:root{--ink:#1f2933;--mut:#52606d;--line:#e4e7eb;--bg:#f5f7fa;--acc:#1c7ed6}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
-main{max-width:1020px;margin:0 auto;padding:28px 20px 60px}
-h1{font-size:26px;margin:0 0 4px}h2{font-size:21px;margin:38px 0 10px;padding-top:10px;border-top:2px solid var(--ink)}
-h3{font-size:17px;margin:28px 0 8px}h4{font-size:15px;margin:0 0 6px}h5{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0 0 6px}
+:root{--ink:#0f172a;--mut:#475569;--soft:#64748b;--line:#e2e8f0;--bg:#f6f8fa;--surface:#ffffff;--acc:#0f766e;--acc-soft:#f0fdfa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1060px;margin:0 auto;padding:28px 24px 64px}
+header.report-head{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:12px;padding:20px 24px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+h1{font-size:26px;font-weight:750;letter-spacing:-.02em;margin:0 0 8px;color:var(--ink)}
+h2{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:38px 0 12px;padding:16px 0 6px;border-top:1px solid var(--line);color:var(--ink)}
+h3{font-size:16.5px;font-weight:700;margin:26px 0 8px;color:var(--ink)}
+h4{font-size:14.5px;font-weight:650;margin:0 0 8px;color:var(--ink)}
+h5{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:0 0 6px}
 p{margin:6px 0}.mut{color:var(--mut)}.small{font-size:13px}
-.meta{color:var(--mut);font-size:13px}
-.warn{background:#fff4e6;border:1px solid #ffd8a8;border-left:5px solid #f76707;border-radius:6px;padding:10px 16px;margin:16px 0}
-.warn ul{margin:6px 0 0 18px;padding:0}.warn li{margin:3px 0}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
-.kpi{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
-.kpi b{display:block;font-size:22px;line-height:1.2}.kpi span{font-size:12px;color:var(--mut)}
-.panel{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:10px 0}
-img{max-width:100%;height:auto;display:block}
-table{border-collapse:collapse;width:100%;background:#fff;font-size:13.5px}
-th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:#f0f3f7;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+.meta{color:var(--mut);font-size:13px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.meta b{color:var(--ink);font-weight:600}
+.warn{background:#fffbeb;border:1px solid #fde68a;border-left:5px solid #d97706;border-radius:10px;padding:12px 16px;margin:18px 0;color:#78350f}
+.warn ul{margin:6px 0 0 18px;padding:0}.warn li{margin:4px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+.kpi b{display:block;font-size:21px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--ink)}
+.kpi span{display:block;font-size:12px;color:var(--soft);margin-top:3px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:12px 0;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+img{max-width:100%;height:auto;display:block;border-radius:6px}
+.chart-box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:10px 0}
+table{border-collapse:separate;border-spacing:0;width:100%;background:var(--surface);font-size:13.5px}
+.table-wrap table{margin:0;border:none;border-radius:0}
+table:not(.table-wrap table){border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:10px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+tr:last-child td{border-bottom:none}
+th{background:#f1f5f9;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:650}
+tbody tr:hover td{background:#f8fafc}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-.chip{display:inline-block;color:#fff;border-radius:11px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
-.tag{display:inline-block;background:#edf2f7;border-radius:4px;padding:0 6px;font-size:12px;margin-right:4px;color:var(--mut)}
-.sev-high{color:#c92a2a;font-weight:700}.sev-medium{color:#e67700;font-weight:700}.sev-low{color:var(--mut)}
-.card{background:#fff;border:1px solid var(--line);border-left:6px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0;page-break-inside:avoid}
+.chip{display:inline-block;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.tag{display:inline-block;background:#f1f5f9;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11.5px;margin-right:4px;color:var(--mut)}
+.sev-high{color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;display:inline-block}
+.sev-medium{color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;display:inline-block}
+.sev-low{color:var(--mut);background:#f1f5f9;border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;display:inline-block}
+td.sev-high,td.sev-medium,td.sev-low{background:transparent;border:none;border-bottom:1px solid var(--line);border-radius:0;display:table-cell;padding:8px 11px;font-size:13.5px}
+.card{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:16px 18px;margin:16px 0;page-break-inside:avoid;box-shadow:0 1px 3px rgba(15,23,42,.04)}
 .card.g-waste{border-left-color:#d9480f}.card.g-operations{border-left-color:#e8a317}.card.g-data{border-left-color:#6c5ce7}.card.g-expected{border-left-color:#2f9e44}.card.g-unknown{border-left-color:#868e96}
-.card header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:4px}
-.id{font-weight:800;font-size:16px}.card .sum{font-size:15.5px;margin:4px 0 8px}
-.facts{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13.5px;margin:6px 0 10px}.facts b{font-variant-numeric:tabular-nums}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:10px}
-.cols ul,.cols ol{margin:0;padding-left:18px}.cols li{margin:3px 0;font-size:14px}
-.model{background:#f8f9fb;border-radius:6px;padding:8px 12px;font-size:13.5px;margin-top:10px}
-.bar{display:inline-block;height:8px;background:#adb5bd;border-radius:3px;vertical-align:middle;margin-left:6px}
-details{margin:10px 0}summary{cursor:pointer;font-weight:600;color:var(--acc)}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
-.demo{background:#c92a2a;color:#fff;padding:6px 16px;font-weight:700;text-align:center;letter-spacing:.04em}
-@media print{body{background:#fff}main{max-width:none;padding:0}.card{break-inside:avoid}details>*{display:block}details summary{display:none}h2{break-before:page}}
+.card header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.id{font-weight:800;font-size:15px;color:var(--ink);background:#f1f5f9;border-radius:6px;padding:1px 8px;font-variant-numeric:tabular-nums}.card .sum{font-size:15.5px;margin:6px 0 10px;color:var(--ink)}
+.facts{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13.5px;margin:8px 0 12px;padding:8px 12px;background:#f8fafc;border:1px solid var(--line);border-radius:8px}
+.facts b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:12px}
+.cols>div{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.cols ul,.cols ol{margin:0;padding-left:18px}.cols li{margin:4px 0;font-size:13.5px}
+.model{background:var(--acc-soft);border:1px solid #ccfbf1;border-radius:8px;padding:9px 12px;font-size:13.5px;margin-top:12px;color:#134e4a}
+.bar{display:inline-block;height:8px;background:var(--acc);border-radius:999px;vertical-align:middle;margin-left:6px}
+details{margin:12px 0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+summary{cursor:pointer;font-weight:650;color:var(--acc)}
+details[open] summary{margin-bottom:8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.demo{background:#991b1b;color:#fff;padding:8px 16px;font-size:12.5px;font-weight:700;text-align:center;letter-spacing:.04em}
+@media print{body{background:#fff}main{max-width:none;padding:0}header.report-head,.card,.kpi,.panel,.chart-box{box-shadow:none}.card{break-inside:avoid}details>*{display:block}details summary{display:none}h2{break-before:page}}
 </style></head><body>
 {% if demo %}<div class="demo">DEMO MODEL - trained on synthetic data - not for real decisions</div>{% endif %}
 <main>
-<header>
+<header class="report-head">
 <h1>Energy audit report</h1>
-<div class="meta">File: <b>{{ source or '-' }}</b> &middot; generated {{ generated }} &middot; Energy Auditor {{ version }} &middot; source commit {{ revision }}{% if model %} &middot; model: {{ model.trained_on }}{% endif %}</div>
+<div class="meta"><span>File: <b>{{ source or '-' }}</b></span><span>&middot;</span><span>Generated <b>{{ generated }}</b></span><span>&middot;</span><span>Energy Auditor {{ version }}</span><span>&middot;</span><span>source commit {{ revision }}</span>{% if model %}<span>&middot;</span><span>Model: <b>{{ model.trained_on }}</b></span>{% endif %}</div>
 </header>
 
 {% if warnings %}<aside class="warn"><b>Read first</b><ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul></aside>{% endif %}
@@ -92,21 +114,21 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:600;color:var(--acc)}
 </div>
 <p>{{ lead }}</p>
 {% if top %}<h4>Largest findings</h4>
-<table><tr><th>#</th><th>Building</th><th>When</th><th>What it looks like</th><th class="n">Difference from normal</th></tr>
+<div class="table-wrap"><table><tr><th>#</th><th>Building</th><th>When</th><th>What it looks like</th><th class="n">Difference from normal</th></tr>
 {% for e in top %}<tr><td><a href="#{{ e.id }}">{{ e.id }}</a></td><td>{{ e.building }}</td><td>{{ e.start|dtm }} ({{ e.n_hours|dur }})</td>
-<td><span class="chip" style="background:{{ gcol[e.group] }}">{{ e.cause_label }}</span></td><td class="n">{{ e.excess_kwh|signed }} kWh</td></tr>{% endfor %}</table>{% endif %}
+<td><span class="chip" style="background:{{ gcol[e.group] }}">{{ e.cause_label }}</span></td><td class="n">{{ e.excess_kwh|signed }} kWh</td></tr>{% endfor %}</table></div>{% endif %}
 {% if s.regime_changes %}<p class="small mut">{{ s.regime_changes }} lasting change{{ '' if s.regime_changes == 1 else 's' }} of a building's normal level found (reported under "The normal pattern", not counted as abnormal periods).</p>{% endif %}
 {% if s.low_confidence_events %}<p class="small mut">{{ s.low_confidence_events }} further low-confidence alert{{ '' if s.low_confidence_events == 1 else 's' }} (mostly one-hour, near-zero impact) are kept out of the findings; they are listed per building and in events.csv.</p>{% endif %}
-<details><summary>How to read this report</summary><div class="panel small">
+<details><summary>How to read this report</summary><div class="small">
 <p><b>1 &middot; The normal pattern.</b> For each building the tool learns, from its own history, what a typical week looks like (and how that level drifts with the season). Everything is judged against that, not against fixed limits.</p>
 <p><b>2 &middot; Abnormal periods.</b> Hours are flagged when they sit far outside the building's own normal range and/or the trained model scores them as anomalous. Neighbouring flagged hours are merged into periods with a start and end.</p>
 <p><b>3 &middot; Why.</b> Each period is described (how far from normal, how long, night/weekend/holiday), named by the pattern it matches, and given the usual causes and an inspection checklist. These are <b>hypotheses from one meter's data</b>: they tell you where to look, they do not prove the cause.</p></div></details>
 </section>
 
 {% if multi %}<section id="portfolio"><h2>Buildings compared</h2>
-<img alt="Possible avoidable consumption by building" src="data:image/png;base64,{{ portfolio_img }}">
-<table><tr><th>Building</th><th class="n">Findings</th><th class="n">High</th><th class="n">Abnormal hours</th><th class="n">kWh above normal (possible waste)</th><th class="n">Total kWh</th><th class="n">Data coverage</th><th class="n">Low-conf. alerts</th></tr>
-{% for r in s.per_building %}<tr><td>{{ r.building }}</td><td class="n">{{ r.events }}</td><td class="n">{{ r.high }}</td><td class="n">{{ r.abnormal_hours }}</td><td class="n">{{ r.avoidable_kwh|kwh }}</td><td class="n">{{ r.total_kwh|kwh }}</td><td class="n">{{ '%.0f'|format(r.coverage_pct) }}%</td><td class="n">{{ r.low_confidence }}</td></tr>{% endfor %}</table>
+<div class="chart-box"><img alt="Possible avoidable consumption by building" src="data:image/png;base64,{{ portfolio_img }}"></div>
+<div class="table-wrap"><table><tr><th>Building</th><th class="n">Findings</th><th class="n">High</th><th class="n">Abnormal hours</th><th class="n">kWh above normal (possible waste)</th><th class="n">Total kWh</th><th class="n">Data coverage</th><th class="n">Low-conf. alerts</th></tr>
+{% for r in s.per_building %}<tr><td>{{ r.building }}</td><td class="n">{{ r.events }}</td><td class="n">{{ r.high }}</td><td class="n">{{ r.abnormal_hours }}</td><td class="n">{{ r.avoidable_kwh|kwh }}</td><td class="n">{{ r.total_kwh|kwh }}</td><td class="n">{{ '%.0f'|format(r.coverage_pct) }}%</td><td class="n">{{ r.low_confidence }}</td></tr>{% endfor %}</table></div>
 {% if hidden_buildings %}<p class="small mut">Detailed pages are shown for the {{ buildings|length }} buildings with the most findings; the other {{ hidden_buildings }} are in the table and in events.csv.</p>{% endif %}
 </section>{% endif %}
 
@@ -126,20 +148,20 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:600;color:var(--acc)}
 </div>
 <table style="max-width:560px"><tr><th>Day</th><th>Normally busy hours</th></tr>
 {% for k, v in b.kpis.operating_hours.items() %}<tr><td>{{ k }}</td><td>{{ v }}</td></tr>{% endfor %}</table>
-<h4 style="margin-top:14px">A typical week (line) and the range counted as normal (band)</h4>
-<img alt="Typical week" src="data:image/png;base64,{{ b.img_week }}">
-<div class="grid2"><div><h4 style="margin-top:12px">Load by day and hour</h4><img alt="Heatmap" src="data:image/png;base64,{{ b.img_heat }}"></div>
-<div><h4 style="margin-top:12px">How the normal level moves over time</h4><img alt="Level" src="data:image/png;base64,{{ b.img_level }}"></div></div>
+<div class="chart-box"><h4 style="margin-top:2px">A typical week (line) and the range counted as normal (band)</h4>
+<img alt="Typical week" src="data:image/png;base64,{{ b.img_week }}"></div>
+<div class="grid2"><div class="chart-box"><h4 style="margin-top:2px">Load by day and hour</h4><img alt="Heatmap" src="data:image/png;base64,{{ b.img_heat }}"></div>
+<div class="chart-box"><h4 style="margin-top:2px">How the normal level moves over time</h4><img alt="Level" src="data:image/png;base64,{{ b.img_level }}"></div></div>
 {% if b.shifts %}<div class="panel"><h4>Lasting changes of the normal level</h4><ul>{% for sh in b.shifts %}
 <li><b>{{ sh.date|dt }}</b>: average load moved from about {{ sh.before_kwh|kwh }} to {{ sh.after_kwh|kwh }} kWh/h ({{ '%+.0f'|format(sh.pct) }}%). The tool treats the new level as the new normal. If nobody knows why it changed, that is worth asking: a new load, a closed floor, a failed system or a completed saving project.</li>{% endfor %}</ul></div>{% endif %}
 
 <h3>2 &middot; Abnormal periods</h3>
 {% if b.findings %}
-<img alt="Timeline" src="data:image/png;base64,{{ b.img_timeline }}">
-<table><tr><th>#</th><th>Start</th><th class="n">Hours</th><th>Pattern</th><th>Severity</th><th class="n">vs normal</th><th class="n">kWh diff.</th><th>Found by</th></tr>
+<div class="chart-box"><img alt="Timeline" src="data:image/png;base64,{{ b.img_timeline }}"></div>
+<div class="table-wrap"><table><tr><th>#</th><th>Start</th><th class="n">Hours</th><th>Pattern</th><th>Severity</th><th class="n">vs normal</th><th class="n">kWh diff.</th><th>Found by</th></tr>
 {% for e in b.findings %}<tr><td><a href="#{{ e.id }}">{{ e.id }}</a></td><td>{{ e.start|dtm }}</td><td class="n">{{ e.n_hours }}</td>
 <td><span class="chip" style="background:{{ gcol[e.group] }}">{{ e.cause_label }}</span>{% for t in e.tags %} <span class="tag">{{ t }}</span>{% endfor %}</td>
-<td class="sev-{{ e.severity }}">{{ e.severity|title }}</td><td class="n">{{ '%.1f'|format(e.ratio) }}&times;</td><td class="n">{{ e.excess_kwh|signed }}</td><td>{{ e.detected_by }}</td></tr>{% endfor %}</table>
+<td class="sev-{{ e.severity }}">{{ e.severity|title }}</td><td class="n">{{ '%.1f'|format(e.ratio) }}&times;</td><td class="n">{{ e.excess_kwh|signed }}</td><td>{{ e.detected_by }}</td></tr>{% endfor %}</table></div>
 {% else %}<div class="panel">No abnormal period was found that the building's own normal pattern supports.</div>{% endif %}
 
 {% if b.findings %}<h3>3 &middot; Why: finding by finding</h3>
@@ -162,11 +184,11 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:600;color:var(--acc)}
 
 {% if b.alerts %}<details><summary>{{ b.alerts|length }} low-confidence alert{{ '' if b.alerts|length == 1 else 's' }} (model-only, not supported by the normal pattern)</summary>
 <p class="small mut">The trained model scored these hours as unusual, but the hours sit inside this building's normal range, so they are not counted as findings. They can occur, for example, right after a lasting change of level, because the model compares each hour with statistics of the whole record.</p>
-<table><tr><th>#</th><th>Start</th><th class="n">Hours</th><th>Looks like</th><th>Assessment</th><th class="n">kWh diff.</th><th class="n">Model score</th></tr>
-{% for e in b.alerts[:60] %}<tr><td>{{ e.id }}</td><td>{{ e.start|dtm }}</td><td class="n">{{ e.n_hours }}</td><td>{{ e.cause_label }}</td><td>{{ e.alert_assessment|replace('_', ' ')|title }}{% if e.alert_assessment_note %}<br><span class="small mut">{{ e.alert_assessment_note }}</span>{% endif %}</td><td class="n">{{ '%+.0f'|format(e.excess_kwh) }}</td><td class="n">{{ '%.2f'|format(e.model_peak) if e.model_peak is not none else '-' }}</td></tr>{% endfor %}</table>
+<div class="table-wrap"><table><tr><th>#</th><th>Start</th><th class="n">Hours</th><th>Looks like</th><th>Assessment</th><th class="n">kWh diff.</th><th class="n">Model score</th></tr>
+{% for e in b.alerts[:60] %}<tr><td>{{ e.id }}</td><td>{{ e.start|dtm }}</td><td class="n">{{ e.n_hours }}</td><td>{{ e.cause_label }}</td><td>{{ e.alert_assessment|replace('_', ' ')|title }}{% if e.alert_assessment_note %}<br><span class="small mut">{{ e.alert_assessment_note }}</span>{% endif %}</td><td class="n">{{ '%+.0f'|format(e.excess_kwh) }}</td><td class="n">{{ '%.2f'|format(e.model_peak) if e.model_peak is not none else '-' }}</td></tr>{% endfor %}</table></div>
 {% if b.alerts|length > 60 %}<p class="small mut">First 60 shown; all are in events.csv.</p>{% endif %}</details>{% endif %}
 
-<details><summary>Data quality for this building</summary><div class="panel small">
+<details><summary>Data quality for this building</summary><div class="small">
 <p>Coverage <b>{{ '%.1f'|format(b.q.coverage_pct) }}%</b> ({{ b.q.valid_hours }} valid of {{ b.q.expected_hours }} hourly slots; {{ b.q.missing_hours }} missing). The denominator spans the first through last timestamp; unreported leading or trailing periods are not inferred. Blank, nonnumeric and absent readings inside that span count as missing. Zero readings: <b>{{ b.q.zero_hours }}</b> &middot; negative readings: <b>{{ b.q.negative_hours }}</b> &middot; hours repeating the previous reading exactly: <b>{{ '%.1f'|format(b.q.repeat_share_pct) }}%</b></p>
 {% if b.q.gaps_ge_6h %}<p>Longest gaps in the data (missing hours are never scored):</p><ul>{% for g in b.q.gaps_ge_6h[:6] %}<li>{{ g.start }} &mdash; {{ g.hours }} h</li>{% endfor %}</ul>{% endif %}</div></details>
 </section>
@@ -185,7 +207,7 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:600;color:var(--acc)}
 <li>Less than about six months of data cannot show the seasonal cycle. Changes lasting more than about two weeks are absorbed into the normal level and reported as a change of level.</li>
 <li>The detection model was trained on the public LEAD buildings. Its accuracy on other building types, such as telecom exchanges, has to be measured in a pilot with labelled periods before the model's score is relied on; the normal-pattern evidence does not depend on it.</li>
 <li>Times are the hour of the reading; a period runs from the start of its first hour to the end of its last.</li></ul></div>
-<details><summary>Settings used</summary><div class="panel small"><table style="max-width:560px">{% for k, v in cfg_rows %}<tr><td>{{ k }}</td><td>{{ v }}</td></tr>{% endfor %}</table></div></details>
+<details><summary>Settings used</summary><div class="small"><table style="max-width:560px">{% for k, v in cfg_rows %}<tr><td>{{ k }}</td><td>{{ v }}</td></tr>{% endfor %}</table></div></details>
 </section>
 </main></body></html>
 """
