@@ -21,8 +21,8 @@ from energy_auditor.model import ModelError
 from energy_auditor.report import events_frame, source_revision, write_outputs
 
 
-MAX_UPLOAD_BYTES = 25 * 1024 * 1024
-MAX_ROWS = 500_000
+MAX_UPLOAD_BYTES = 200 * 1024 * 1024
+MAX_ROWS = 6_000_000
 
 SEVERITY_BADGE = {
     'high': ('#B91C1C', '#FEF2F2', '#FECACA'),
@@ -863,7 +863,7 @@ def _render_findings_tab(audit: dict) -> None:
             e for e in primary_objs
             if (sel_bld == 'All buildings' or e.building == sel_bld)
             and (sel_sev == 'All' or e.severity == sel_sev.lower())
-            and (grp_labels[sel_grp] is None or e.group == grp_labels[sel_grp])
+            and (grp_labels[sel_grp] is None or e.group == grp_labels[selGrp])
         ]
 
         st.caption(f'Showing {len(filtered_objs)} of {len(primary_objs)} finding(s), ranked by kWh difference from normal.')
@@ -1138,7 +1138,7 @@ try:
         elif not uploaded.name.lower().endswith(('.csv', '.csv.gz', '.xlsx')):
             st.error('Supported formats are CSV, CSV.GZ, and XLSX.')
         elif uploaded.size > MAX_UPLOAD_BYTES:
-            st.error('This Streamlit deployment accepts files up to 25 MB.')
+            st.error('This Streamlit deployment accepts files up to 200 MB.')
         else:
             run_and_store(uploaded.getvalue(), uploaded.name, config)
 except (ConfigError, IngestError, ModelError) as exc:
