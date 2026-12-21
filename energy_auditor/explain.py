@@ -8,8 +8,6 @@ Three layers, kept separate on purpose:
 A meter alone cannot prove a physical cause, so layer 2 gives the usual explanations and an inspection checklist for the
 pattern (see causes.py); it never claims certainty.
 """
-from __future__ import annotations
-
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Optional
