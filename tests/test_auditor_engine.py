@@ -164,6 +164,20 @@ def test_works_without_a_model():
     assert demo.score_against_truth(res, truth)['recall'] >= 0.85
 
 
+def test_leap_year_event_at_final_hour_does_not_index_past_series():
+    idx = pd.date_range('2024-01-01', periods=8784, freq='h')
+    rng = np.random.default_rng(42)
+    reading = np.asarray(100 + 15 * np.sin(2 * np.pi * idx.hour / 24) + rng.normal(0, 1, len(idx)))
+    reading[-12:] *= 2
+    frame = pd.DataFrame({'timestamp': idx, 'meter_reading': reading})
+
+    result = run_audit(frame.to_csv(index=False).encode(), 'leap.csv',
+                       AuditConfig(detector='statistical'), None)
+
+    assert len(result.buildings[0].nrm.index) == 8784
+    assert any(event.i1 == 8783 for event in result.events)
+
+
 @pytest.mark.parametrize('seed,noise', [(1, 1.0), (2, 1.0), (3, 2.0)])
 def test_robust_across_seeds_and_noise(model, seed, noise):
     df, truth = demo.demo_portfolio(days=300, seed=100 + seed, noise_scale=noise)

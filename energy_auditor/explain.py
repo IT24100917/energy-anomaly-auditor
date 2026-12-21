@@ -145,7 +145,7 @@ def _shift_test(i0: int, i1: int, nrm: NormalPattern, mask=None, max_shift: int 
         ok = ok0 & (j >= 0) & (j < n)
         if ok.sum() < 8:
             continue
-        mse = float(np.mean((y_a[idx][ok] - y_e[j][ok]) ** 2))
+        mse = float(np.mean((y_a[idx[ok]] - y_e[j[ok]]) ** 2))
         if mse < best:
             best_s, best = s, mse
     return best_s, best / mse0
