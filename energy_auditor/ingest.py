@@ -215,7 +215,11 @@ def _detect_columns(df: pd.DataFrame, cfg: AuditConfig):
                     ts = c
                     break
     if ts is None:
-        raise IngestError('Could not find a date/time column. Name it "timestamp" (e.g. 2026-03-01 13:00) or set timestamp_col.')
+        columns = ', '.join(map(str, df.columns))
+        raise IngestError(
+            'Could not find a date/time column. Name it "timestamp" (e.g. 2026-03-01 13:00) or set timestamp_col. '
+            f'Columns found: {columns}.'
+        )
 
     bld = None
     if cfg.building_col:

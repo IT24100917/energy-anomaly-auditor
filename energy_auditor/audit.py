@@ -16,10 +16,11 @@ from .causes import GROUPS
 from .config import AuditConfig
 from .detect import build_periods, dilate, runs, stat_flags
 from .explain import BuildingContext, Event, describe_events
-from .ingest import IngestResult, ingest
+from .ingest import IngestError, IngestResult, ingest
 from .model import ModelBundle
 
 CHUNK = 25                    # buildings featurised at a time (keeps memory flat for big portfolios)
+MAX_EXPANDED_HOURS = 2_000_000
 FLAG_RATE_WARN = 0.15         # model flags more than this share of hours -> probably not like the training data
 
 
@@ -211,6 +212,13 @@ def run_audit(source, filename: str = '', cfg: Optional[AuditConfig] = None, mod
     say = progress or (lambda m: None)
     say('Reading the file')
     ing: IngestResult = ingest(source, filename, cfg)
+    spans = ing.frame.groupby('building_id')['timestamp'].agg(['min', 'max'])
+    expanded_hours = int((((spans['max'] - spans['min']) // pd.Timedelta(hours=1)) + 1).sum())
+    if expanded_hours > MAX_EXPANDED_HOURS:
+        raise IngestError(
+            f'The data spans {expanded_hours:,} hourly slots after filling gaps; the audit limit is '
+            f'{MAX_EXPANDED_HOURS:,}. Check for incorrect timestamps or split the file by building or period.'
+        )
     notes, warnings = list(ing.notes), list(ing.warnings)
     if model is None and cfg.detector != 'statistical':
         warnings.append('No detection model was available, so only the statistical check against the normal pattern was used.')

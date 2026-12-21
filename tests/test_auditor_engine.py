@@ -8,6 +8,7 @@ from energy_auditor.audit import run_audit
 from energy_auditor.baseline import learn_normal_pattern
 from energy_auditor.config import AuditConfig, ConfigError
 from energy_auditor.explain import assess_alert
+from energy_auditor.ingest import IngestError
 from energy_auditor.report import events_frame
 
 
@@ -176,6 +177,16 @@ def test_leap_year_event_at_final_hour_does_not_index_past_series():
 
     assert len(result.buildings[0].nrm.index) == 8784
     assert any(event.i1 == 8783 for event in result.events)
+
+
+def test_audit_rejects_timestamp_spans_that_expand_to_too_many_hours():
+    idx = pd.date_range('2025-01-01', periods=28 * 24, freq='h')
+    frame = pd.DataFrame({'timestamp': idx, 'meter_reading': 100.0})
+    frame.loc[len(frame)] = [pd.Timestamp('2300-01-01'), 100.0]
+
+    with pytest.raises(IngestError, match='hourly slots.*Check for incorrect timestamps'):
+        run_audit(frame.to_csv(index=False).encode(), 'long-span.csv',
+                  AuditConfig(detector='statistical'), None)
 
 
 @pytest.mark.parametrize('seed,noise', [(1, 1.0), (2, 1.0), (3, 2.0)])

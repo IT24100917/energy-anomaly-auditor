@@ -1,6 +1,7 @@
 """Turn an AuditResult into files: report.html, events.csv, hourly.csv.gz, normal_pattern.csv, summary.json."""
 from __future__ import annotations
 
+import gzip
 import json
 import os
 import re
@@ -322,15 +323,21 @@ def events_frame(res) -> pd.DataFrame:
     return frame
 
 
-def write_outputs(res, out_dir, source: str = '') -> dict:
+def write_outputs(res, out_dir, source: str = '', progress=None) -> dict:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     files = {}
+    if progress:
+        progress('Building visual report')
     (out / 'report.html').write_text(build_html(res, source), encoding='utf-8')
     files['report'] = 'report.html'
+    if progress:
+        progress('Writing findings CSV')
     events_frame(res).to_csv(out / 'events.csv', index=False)
     files['events'] = 'events.csv'
 
+    if progress:
+        progress('Writing normal-pattern CSV')
     prof = []
     for b in res.buildings:
         n = b.nrm
@@ -342,31 +349,53 @@ def write_outputs(res, out_dir, source: str = '') -> dict:
     pd.concat(prof).round(2).to_csv(out / 'normal_pattern.csv', index=False)
     files['normal_pattern'] = 'normal_pattern.csv'
 
+    if progress:
+        progress('Writing hourly export')
     total_rows = sum(len(b.hourly) for b in res.buildings if b.hourly is not None)
-    parts = []
-    for b in res.buildings:
-        h = b.hourly
-        if h is None:
-            continue
-        if total_rows > MAX_HOURLY_ROWS:                          # very large portfolios: only hours in or near findings
-            keep = np.zeros(len(h), bool)
-            for e in b.events:
-                keep[max(0, e.i0 - 24): e.i1 + 25] = True
-            h = h[keep]
-        parts.append(h)
-    if parts:
-        hour = pd.concat(parts, ignore_index=True)
-        for c in ('meter_reading', 'expected_kwh', 'normal_low_kwh', 'normal_high_kwh', 'z', 'model_score'):
-            hour[c] = hour[c].round(3)
-        hour['model_is_demo'] = bool(res.model_info and res.model_info.get('is_demo'))
-        hour['model_notice'] = _model_notice(res)
-        hour['analysis_warnings'] = _analysis_warnings(res)
-        hour['source_revision'] = source_revision()
-        hour.to_csv(out / 'hourly.csv.gz', index=False, compression='gzip')
+    if total_rows:
+        hourly_path = out / 'hourly.csv.gz'
+        notice = _model_notice(res)
+        analysis_warnings = _analysis_warnings(res)
+        revision = source_revision()
+        with gzip.open(hourly_path, 'wt', encoding='utf-8', newline='') as stream:
+            header = next(b.hourly for b in res.buildings if b.hourly is not None).iloc[:0].copy()
+            header['model_is_demo'] = bool(res.model_info and res.model_info.get('is_demo'))
+            header['model_notice'] = notice
+            header['analysis_warnings'] = analysis_warnings
+            header['source_revision'] = revision
+            header.to_csv(stream, index=False)
+            for b in res.buildings:
+                h = b.hourly
+                if h is None:
+                    continue
+                keep = None
+                if total_rows > MAX_HOURLY_ROWS:
+                    keep = np.zeros(len(h), bool)
+                    for e in b.events:
+                        keep[max(0, e.i0 - 24): e.i1 + 25] = True
+                for start in range(0, len(h), 100_000):
+                    end = min(start + 100_000, len(h))
+                    chunk = h.iloc[start:end]
+                    if keep is not None:
+                        chunk = chunk.loc[keep[start:end]]
+                        if chunk.empty:
+                            continue
+                    chunk = chunk.copy()
+                    for c in ('meter_reading', 'expected_kwh', 'normal_low_kwh', 'normal_high_kwh', 'z', 'model_score'):
+                        chunk[c] = chunk[c].round(3)
+                    chunk['model_is_demo'] = bool(res.model_info and res.model_info.get('is_demo'))
+                    chunk['model_notice'] = notice
+                    chunk['analysis_warnings'] = analysis_warnings
+                    chunk['source_revision'] = revision
+                    chunk.to_csv(stream, index=False, header=False)
+                b.hourly = None
         files['hourly'] = 'hourly.csv.gz'
-    for b in res.buildings:
-        b.hourly = None
+    else:
+        for b in res.buildings:
+            b.hourly = None
 
+    if progress:
+        progress('Writing summary JSON')
     s = res.summary
     summary = {
         'tool_version': __version__, 'generated': datetime.now().isoformat(timespec='seconds'), 'source_file': source,

@@ -92,6 +92,11 @@ def test_unusable_files_give_readable_errors(blob, name, needle):
         ingest(blob, name)
 
 
+def test_missing_timestamp_error_lists_available_columns():
+    with pytest.raises(IngestError, match='Columns found: row_id, anomaly'):
+        ingest(b'row_id,anomaly\n0,0\n1,1\n', 'sample_submission.csv')
+
+
 def test_daily_data_and_too_little_data_are_rejected(hq):
     daily = pd.DataFrame({'timestamp': pd.date_range('2025-01-01', periods=200, freq='D'), 'kwh': 5.0})
     with pytest.raises(IngestError, match='daily'):

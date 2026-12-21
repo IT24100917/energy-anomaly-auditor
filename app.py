@@ -22,7 +22,7 @@ from energy_auditor.report import events_frame, source_revision, write_outputs
 
 
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024
-MAX_ROWS = 6_000_000
+MAX_ROWS = 2_000_000
 
 SEVERITY_BADGE = {
     'high': ('#B91C1C', '#FEF2F2', '#FECACA'),
@@ -559,9 +559,8 @@ def run_and_store(source: bytes, filename: str, cfg: AuditConfig) -> None:
 
         try:
             result = run_audit(source, filename, cfg, model, progress=on_progress)
-            status_line.caption('Current step: Building visual report and downloadable exports...')
             with tempfile.TemporaryDirectory() as output_dir:
-                files = write_outputs(result, output_dir, filename)
+                files = write_outputs(result, output_dir, filename, progress=on_progress)
                 downloads = {
                     key: (name, (Path(output_dir) / name).read_bytes())
                     for key, name in files.items()
@@ -1138,7 +1137,7 @@ try:
         elif not uploaded.name.lower().endswith(('.csv', '.csv.gz', '.xlsx')):
             st.error('Supported formats are CSV, CSV.GZ, and XLSX.')
         elif uploaded.size > MAX_UPLOAD_BYTES:
-            st.error('This Streamlit deployment accepts files up to 200 MB.')
+            st.error('This Streamlit app accepts files up to 200 MB.')
         else:
             run_and_store(uploaded.getvalue(), uploaded.name, config)
 except (ConfigError, IngestError, ModelError) as exc:
